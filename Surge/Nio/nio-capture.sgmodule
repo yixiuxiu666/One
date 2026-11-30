@@ -2,7 +2,7 @@
 #!desc=仅在首次设置或登录失效时启用。手动签到并收到保存通知后关闭。
 
 [Script]
-蔚来签到请求采集 = type=http-request, pattern=^https://app\.nio\.com/n/c/award/v2/checkin/?(?:\?.*)?$, requires-body=true, max-size=16384, script-path=nio-checkin.js
+蔚来签到请求采集 = type=http-request, pattern=^https://app\.nio\.com/n/c/award/v2/checkin/?(?:\?.*)?$, requires-body=true, max-size=16384, script-path=https://raw.githubusercontent.com/yixiuxiu666/One/refs/heads/main/Surge/Nio/nio-checkin.js
 
 [MITM]
 hostname = %APPEND% app.nio.com
