@@ -1,0 +1,11 @@
+#!name=Google One AI Ultra 149刀
+#!desc=替换 Google One AI 页面响应中的产品标识。
+#!version=12.01
+
+[Body Rewrite]
+
+http-response ^https://one\.google\.com/(?:u/\d+/)?(?:ai|plans|subscribe|upsell|about/plans)(?:[/?].*)?$ (?<![A-Za-z0-9_.-])(?:g1\.ios|com\.google\.(?:one|gemini|GoogleMobile))\.30tb\.ai\.pro\.m(?![A-Za-z0-9_.-]) com.google.one.30tb.m
+
+
+[MITM]
+hostname = %APPEND% one.google.com
