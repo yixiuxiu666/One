@@ -1,4 +1,4 @@
-/* Yahoo Mail web response rewrite, 2026-11-10.
+/* Yahoo Mail web response rewrite, v1.1.0 / 2026-12-04.
  * Local Surge script. No network requests, logs, or account entitlement edits.
  */
 (function () {
@@ -45,6 +45,37 @@
     }
     return -1;
   }
+  // Yahoo's config is a JavaScript object literal and can contain undefined.
+  // Replace only allowlisted top-level boolean values without evaluating code
+  // or reserializing unrelated properties, strings, or nested objects.
+  function rewriteConfig(text) {
+    let depth = 0, out = "", cursor = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '"') {
+        const start = i;
+        let escaped = false;
+        for (i++; i < text.length; i++) {
+          if (escaped) escaped = false;
+          else if (text[i] === "\\") escaped = true;
+          else if (text[i] === '"') break;
+        }
+        if (depth !== 1) continue;
+        let key;
+        try { key = JSON.parse(text.slice(start, i + 1)); }
+        catch (_) { continue; }
+        if (!switches.includes(key)) continue;
+        const match = /^\s*:\s*(true|false)(?=\s*[,}])/.exec(text.slice(i + 1));
+        if (match && match[1] === "true") {
+          const valueStart = i + 1 + match[0].length - 4;
+          out += text.slice(cursor, valueStart) + "false";
+          cursor = valueStart + 4;
+        }
+      } else if (c === "{" || c === "[") depth++;
+      else if (c === "}" || c === "]") depth--;
+    }
+    return out + text.slice(cursor);
+  }
   try {
     const original = $response.body;
     if (typeof original !== "string" || !original.includes("root.AppBootstrapData")) {
@@ -58,21 +89,13 @@
         const begin = marker.index + marker[0].lastIndexOf("{");
         const end = objectEnd(source, begin);
         if (end < 0) return whole;
-        // Parse only the config object. The outer JS object contains undefined.
+        // Locate only the top-level config; endpoints.config is unrelated.
         const configStart = configObjectStart(source, begin, end);
         if (configStart < 0) return whole;
         const configEnd = objectEnd(source, configStart);
         if (configEnd < 0 || configEnd > end) return whole;
-        let config;
-        try { config = JSON.parse(source.slice(configStart, configEnd)); }
-        catch (_) { return whole; }
-        for (const key of switches) {
-          if (Object.prototype.hasOwnProperty.call(config, key) && typeof config[key] === "boolean") {
-            config[key] = false;
-          }
-        }
-        const json = JSON.stringify(config).replace(/</g, "\\u003c");
-        const rewritten = source.slice(0, configStart) + json + source.slice(configEnd);
+        const config = rewriteConfig(source.slice(configStart, configEnd));
+        const rewritten = source.slice(0, configStart) + config + source.slice(configEnd);
         changed = true;
         return opening + rewritten + closing;
       });
